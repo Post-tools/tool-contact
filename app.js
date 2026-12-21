@@ -50,6 +50,54 @@ async function callGas(payload) {
   return data;
 }
 
+// 画像の上限設定（送信の失敗を防ぐため）
+const MAX_IMAGES = 3;                 // 添付できる枚数
+const MAX_RAW_BYTES = 20 * 1024 * 1024; // 元の画像1枚あたりの上限（20MB）
+const MAX_EDGE = 1600;                // 縮小後の長辺（px）
+const MAX_SENT_BYTES = 1.5 * 1024 * 1024; // 縮小後の画像1枚あたりの上限（約1.5MB）
+const IMAGE_HINT = '画像は' + MAX_IMAGES + '枚まで選択できます。大きい画像は自動で縮小して送信します。';
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('「' + file.name + '」を画像として読み込めませんでした。'));
+    };
+    img.src = url;
+  });
+}
+
+// 画像を縮小してJPEGに変換する
+async function compressImage(file) {
+  if (file.size > MAX_RAW_BYTES) {
+    throw new Error('「' + file.name + '」は大きすぎます（20MBまで）。');
+  }
+  const img = await loadImage(file);
+  const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; // 透過PNGが黒くならないように白で塗る
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  for (const quality of [0.8, 0.6, 0.4]) {
+    const base64Data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+    if (base64Data.length * 0.75 <= MAX_SENT_BYTES) {
+      return {
+        name: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+        type: 'image/jpeg',
+        data: base64Data
+      };
+    }
+  }
+  throw new Error('「' + file.name + '」は縮小しても大きすぎます。別の画像にしてください。');
+}
+
 function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -69,10 +117,16 @@ function readFileAsBase64(file) {
 // 画像選択時の枚数表示
 document.getElementById('images').addEventListener('change', e => {
   const files = Array.from(e.target.files);
+  if (files.length > MAX_IMAGES) {
+    alert('画像は' + MAX_IMAGES + '枚までです。選び直してください。');
+    e.target.value = '';
+    document.getElementById('fileName').textContent = IMAGE_HINT;
+    return;
+  }
   document.getElementById('fileName').textContent =
     files.length
       ? files.length + '枚の画像が選択されています。'
-      : '画像は複数枚選択できます。';
+      : IMAGE_HINT;
 });
 
 // 新規お問い合わせの送信処理
@@ -86,7 +140,10 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
 
   try {
     const files = Array.from(document.getElementById('images').files);
-    const images = await Promise.all(files.map(readFileAsBase64));
+    if (files.length > MAX_IMAGES) {
+      throw new Error('画像は' + MAX_IMAGES + '枚までです。');
+    }
+    const images = await Promise.all(files.map(compressImage));
 
     const payload = {
       action: 'submit',
@@ -103,7 +160,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     document.getElementById('issuedPassword').textContent = res.password;
 
     e.target.reset();
-    document.getElementById('fileName').textContent = '画像は複数枚選択できます。';
+    document.getElementById('fileName').textContent = IMAGE_HINT;
     show('complete');
   } catch (err) {
     alert('送信に失敗しました：' + err.message);
