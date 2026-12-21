@@ -51,7 +51,7 @@ async function callGas(payload) {
 }
 
 // 画像の上限設定（送信の失敗を防ぐため）
-const MAX_IMAGES = 3;                 // 添付できる枚数
+const MAX_IMAGES = 4;                 // 添付できる枚数
 const MAX_RAW_BYTES = 20 * 1024 * 1024; // 元の画像1枚あたりの上限（20MB）
 const MAX_EDGE = 1600;                // 縮小後の長辺（px）
 const MAX_SENT_BYTES = 1.5 * 1024 * 1024; // 縮小後の画像1枚あたりの上限（約1.5MB）
