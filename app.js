@@ -125,12 +125,43 @@ function updateImageCount(count) {
   document.getElementById('imageCount').textContent = count ? '・' + count + '枚選択中' : '';
 }
 
-// 種別で「不具合報告」を選んだら、スクリーンショット欄を開く
-document.getElementById('category').addEventListener('change', e => {
-  if (e.target.value === '不具合報告') {
+// 種別が「不具合報告」かどうか
+function isBugReport() {
+  return document.getElementById('category').value === '不具合報告';
+}
+
+// 発生環境の欄と対象ツールの案内は、「不具合報告」のときだけ出す
+function updateBugFields() {
+  document.getElementById('envBox').classList.toggle('hidden', !isBugReport());
+  document.getElementById('toolHint').classList.toggle('hidden', !isBugReport());
+}
+
+// 種別で「不具合報告」を選んだら、スクリーンショット欄も開く
+document.getElementById('category').addEventListener('change', () => {
+  updateBugFields();
+  if (isBugReport()) {
     document.getElementById('imageDetails').open = true;
   }
 });
+// 再読み込みや「戻る」で、ブラウザが前の選択を復元したときのため
+window.addEventListener('pageshow', updateBugFields);
+
+// 発生環境の選択を外す
+document.getElementById('envClear').addEventListener('click', () => {
+  document.querySelectorAll('#envBox input').forEach(r => { r.checked = false; });
+});
+
+// 選んだ発生環境を、お問い合わせ内容の最後に書き足す（GAS側の項目は増やさない）
+function detailWithEnv() {
+  const detail = document.getElementById('detail').value;
+  if (!isBugReport()) return detail;
+  const os = document.querySelector('input[name="envOs"]:checked');
+  const browser = document.querySelector('input[name="envBrowser"]:checked');
+  const lines = [];
+  if (os) lines.push('OS：' + os.value);
+  if (browser) lines.push('ブラウザ：' + browser.value);
+  return lines.length ? detail + '\n\n【発生環境】\n' + lines.join('\n') : detail;
+}
 
 // 画像選択時の枚数表示と、同意チェック欄の表示
 document.getElementById('images').addEventListener('change', e => {
@@ -182,7 +213,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
       action: 'submit',
       category: document.getElementById('category').value,
       tool: document.getElementById('tool').value,
-      detail: document.getElementById('detail').value,
+      detail: detailWithEnv(),
       reply: document.getElementById('reply').checked ? '希望する' : '希望しない',
       images: images
     };
@@ -193,6 +224,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     document.getElementById('issuedPassword').textContent = res.password;
 
     e.target.reset();
+    updateBugFields();
     resetImageConsent(false);
     updateImageCount(0);
     document.getElementById('imageDetails').open = false;
