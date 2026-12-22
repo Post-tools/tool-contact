@@ -137,10 +137,14 @@ function updateBugFields() {
 }
 
 // 種別で「不具合報告」を選んだら、スクリーンショット欄も開く
+// 「不具合報告」からほかの種別に変えたら閉じる（画像を選んでいるときは、見落とさないよう開いたまま）
 document.getElementById('category').addEventListener('change', () => {
+  const wasBugReport = !document.getElementById('envBox').classList.contains('hidden');
   updateBugFields();
   if (isBugReport()) {
     document.getElementById('imageDetails').open = true;
+  } else if (wasBugReport && document.getElementById('images').files.length === 0) {
+    document.getElementById('imageDetails').open = false;
   }
 });
 // 再読み込みや「戻る」で、ブラウザが前の選択を復元したときのため
