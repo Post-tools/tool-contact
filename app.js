@@ -36,16 +36,38 @@ function escapeHTML(value) {
   });
 }
 
+// 通信に失敗したときの案内文（ブラウザの英語のエラーは、そのまま画面に出さない）
+const NETWORK_ERROR_MESSAGE = '通信できませんでした。インターネットの接続を確認し、時間をおいてもう一度お試しください。';
+const RESPONSE_ERROR_MESSAGE = '受付側から正しい返事が届きませんでした。時間をおいてもう一度お試しください。';
+
 // GASと通信する共通関数
 async function callGas(payload) {
-  const response = await fetch(GAS_API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  const data = await response.json();
+  let response;
+  try {
+    response = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    console.error(err); // 調査用に、元のエラーは開発者ツールに残す
+    throw new Error(NETWORK_ERROR_MESSAGE);
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch (err) {
+    console.error(err);
+    throw new Error(RESPONSE_ERROR_MESSAGE);
+  }
+  if (!data) {
+    throw new Error(RESPONSE_ERROR_MESSAGE);
+  }
+
+  // 受付側（GAS）が返したエラー文は、そのまま表示する
   if (data.status === 'error') {
-    throw new Error(data.message);
+    throw new Error(data.message || RESPONSE_ERROR_MESSAGE);
   }
   return data;
 }
