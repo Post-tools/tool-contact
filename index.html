@@ -130,6 +130,15 @@ small {color:#888;line-height:1.7;}
   line-height:1.8;
   margin-bottom:10px;
 }
+summary {
+  border:1px solid #d8d8d8;
+  border-radius:7px;
+  padding:12px;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+}
+details[open] > summary {margin-bottom:10px;}
 footer {
   text-align:center;
   color:var(--muted);
@@ -203,15 +212,15 @@ footer {
       <small>※匿名窓口のため、お名前・メールアドレス・SNSのIDなどの個人情報は入力しないようにしてください。</small>
     </div>
 
-    <div class="field">
-      <label for="images">スクリーンショット（任意）</label>
+    <details class="field" id="imageDetails">
+      <summary>スクリーンショットを添付する（任意）<span id="imageCount" style="display:inline-block"></span></summary>
 
       <div class="file-note">
         不具合報告の場合、発生時の画面やエラー表示などのスクリーンショットを添付していただけると、状況の確認や原因の調査に役立ちます。<br>
         ※お問い合わせと関係のない画像、R18・グロテスクな画像の添付は禁止です。該当する画像は、返信せずに削除します。
       </div>
 
-      <input type="file" id="images" accept="image/*" multiple>
+      <input type="file" id="images" aria-label="スクリーンショット（任意）" accept="image/*" multiple>
       <small id="fileName">画像は4枚まで選択できます。大きい画像は自動で縮小して送信します。</small>
 
       <div id="imageConsentBox" class="notice hidden">
@@ -220,7 +229,7 @@ footer {
           <span>添付する画像は、お問い合わせに関係があり、R18・グロテスクな画像ではありません</span>
         </label>
       </div>
-    </div>
+    </details>
 
     <div class="field">
       <label for="reply">返信希望</label>
@@ -307,6 +316,6 @@ footer {
 
 </main>
 <footer style="font-size:11px;line-height:1.6"><a href="https://post-tools.github.io/" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:8px;font-size:13px;color:inherit">ほかのツールを見る（ツール置き場）</a><br>このページは非公式・無償の創作支援ツールのお問い合わせ窓口です（公式とは無関係です）。</footer>
-<script src="app.js?v=20261222c"></script>
+<script src="app.js?v=20261222d"></script>
 </body>
 </html>

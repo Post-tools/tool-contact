@@ -120,6 +120,18 @@ function resetImageConsent(hasImages) {
   document.getElementById('imageConsentBox').classList.toggle('hidden', !hasImages);
 }
 
+// スクリーンショット欄の見出しに、選択中の枚数を出す（閉じていても分かるように）
+function updateImageCount(count) {
+  document.getElementById('imageCount').textContent = count ? '・' + count + '枚選択中' : '';
+}
+
+// 種別で「不具合報告」を選んだら、スクリーンショット欄を開く
+document.getElementById('category').addEventListener('change', e => {
+  if (e.target.value === '不具合報告') {
+    document.getElementById('imageDetails').open = true;
+  }
+});
+
 // 画像選択時の枚数表示と、同意チェック欄の表示
 document.getElementById('images').addEventListener('change', e => {
   const files = Array.from(e.target.files);
@@ -127,9 +139,11 @@ document.getElementById('images').addEventListener('change', e => {
   if (files.length > MAX_IMAGES) {
     alert('画像は' + MAX_IMAGES + '枚までです。選び直してください。');
     e.target.value = '';
+    updateImageCount(0);
     document.getElementById('fileName').textContent = IMAGE_HINT;
     return;
   }
+  updateImageCount(files.length);
   document.getElementById('fileName').textContent =
     files.length
       ? files.length + '枚の画像が選択されています。'
@@ -143,6 +157,8 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
   // 画像があるときは、同意チェックがなければ送信しない（入力内容はそのまま残る）
   const consent = document.getElementById('imageConsent');
   if (document.getElementById('images').files.length > 0 && !consent.checked) {
+    document.getElementById('imageDetails').open = true;
+    updateImageCount(document.getElementById('images').files.length);
     document.getElementById('imageConsentBox').classList.remove('hidden');
     alert('画像を添付する場合は、画像についての確認にチェックを入れてください。');
     consent.focus();
@@ -178,6 +194,8 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
 
     e.target.reset();
     resetImageConsent(false);
+    updateImageCount(0);
+    document.getElementById('imageDetails').open = false;
     document.getElementById('fileName').textContent = IMAGE_HINT;
     show('complete');
   } catch (err) {
