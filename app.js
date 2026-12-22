@@ -114,9 +114,16 @@ function readFileAsBase64(file) {
   });
 }
 
-// 画像選択時の枚数表示
+// 画像の同意チェック欄の表示を切り替える（切り替えるたびにチェックは外す）
+function resetImageConsent(hasImages) {
+  document.getElementById('imageConsent').checked = false;
+  document.getElementById('imageConsentBox').classList.toggle('hidden', !hasImages);
+}
+
+// 画像選択時の枚数表示と、同意チェック欄の表示
 document.getElementById('images').addEventListener('change', e => {
   const files = Array.from(e.target.files);
+  resetImageConsent(files.length > 0 && files.length <= MAX_IMAGES);
   if (files.length > MAX_IMAGES) {
     alert('画像は' + MAX_IMAGES + '枚までです。選び直してください。');
     e.target.value = '';
@@ -132,6 +139,16 @@ document.getElementById('images').addEventListener('change', e => {
 // 新規お問い合わせの送信処理
 document.getElementById('contactForm').addEventListener('submit', async e => {
   e.preventDefault();
+
+  // 画像があるときは、同意チェックがなければ送信しない（入力内容はそのまま残る）
+  const consent = document.getElementById('imageConsent');
+  if (document.getElementById('images').files.length > 0 && !consent.checked) {
+    document.getElementById('imageConsentBox').classList.remove('hidden');
+    alert('画像を添付する場合は、画像についての確認にチェックを入れてください。');
+    consent.focus();
+    return;
+  }
+
   const btn = e.target.querySelector('button[type="submit"]');
   if (btn) {
     btn.disabled = true;
@@ -160,6 +177,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     document.getElementById('issuedPassword').textContent = res.password;
 
     e.target.reset();
+    resetImageConsent(false);
     document.getElementById('fileName').textContent = IMAGE_HINT;
     show('complete');
   } catch (err) {
