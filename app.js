@@ -184,7 +184,7 @@ function detailWithEnv() {
   const os = document.querySelector('input[name="envOs"]:checked');
   const browser = document.querySelector('input[name="envBrowser"]:checked');
   const lines = [];
-  if (os) lines.push('OS：' + os.value);
+  if (os) lines.push('端末：' + os.value);
   if (browser) lines.push('ブラウザ：' + browser.value);
   return lines.length ? detail + '\n\n【発生環境】\n' + lines.join('\n') : detail;
 }
