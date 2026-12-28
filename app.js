@@ -27,6 +27,7 @@ if (localStorage.getItem('contactTheme') === 'dark') {
 
 // HTMLエスケープ処理（XSS対策）
 function escapeHTML(value) {
+  if (value === undefined || value === null) return ''; // 項目が無いときに「undefined」と出さない
   return String(value).replace(/[&<>"']/g, function(c) {
     if (c === '&') return '&amp;';
     if (c === '<') return '&lt;';
@@ -118,22 +119,6 @@ async function compressImage(file) {
     }
   }
   throw new Error('「' + file.name + '」は縮小しても大きすぎます。別の画像にしてください。');
-}
-
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Data = reader.result.split(',').pop();
-      resolve({
-        name: file.name,
-        type: file.type,
-        data: base64Data
-      });
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 }
 
 // 画像の同意チェック欄の表示を切り替える（切り替えるたびにチェックは外す）
@@ -302,7 +287,11 @@ async function lookup() {
 
 // お問い合わせ履歴の描画
 function renderThread(record) {
-  const followUps = record.messages.slice(1);
+  // 受付側の返事に履歴が無いときは、英語のエラーではなく日本語の案内文を出す
+  if (!record) throw new Error(RESPONSE_ERROR_MESSAGE);
+  const messages = Array.isArray(record.messages) ? record.messages : [];
+  const imageNames = Array.isArray(record.imageNames) ? record.imageNames : [];
+  const followUps = messages.slice(1);
   const messagesHtml = followUps.map(m => `
     <div class="record">
       <strong>${m.from === 'admin' ? '管理者からの返信' : '追加メッセージ'}</strong>
@@ -317,8 +306,8 @@ function renderThread(record) {
       <p>受付番号：${escapeHTML(record.id)}</p>
       <p>状態：${escapeHTML(record.status)}</p>
       <p style="white-space:pre-wrap">${escapeHTML(record.detail)}</p>
-      ${record.imageNames.length
-        ? '<p>添付ファイル：' + record.imageNames.map(escapeHTML).join('、') + '</p>'
+      ${imageNames.length
+        ? '<p>添付ファイル：' + imageNames.map(escapeHTML).join('、') + '</p>'
         : ''}
     </div>
     ${messagesHtml}
